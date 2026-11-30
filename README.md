@@ -119,7 +119,10 @@ All 6 tables use `ON DELETE CASCADE` referential integrity, B-Tree indexes on ho
 .
 ├── .env.example                    # Environment configuration template
 ├── .gitignore                      # Excludes .env, .venv, node_modules, dist, caches
+├── docker-compose.yml              # One-command backend + frontend orchestration
+├── netlify.toml                    # Netlify SPA build & redirect configuration
 ├── backend/
+│   ├── Dockerfile                  # FastAPI container image
 │   ├── requirements.txt            # Python dependencies
 │   ├── pytest.ini                  # Pytest configuration
 │   ├── app/
@@ -136,6 +139,8 @@ All 6 tables use `ON DELETE CASCADE` referential integrity, B-Tree indexes on ho
 │   │   └── services/               # station, train, booking, voice, sarvam_assistant services
 │   └── tests/test_api.py           # 7-test comprehensive automated integration suite
 └── frontend/
+    ├── Dockerfile                  # Multi-stage Vite + Nginx container image
+    ├── nginx.conf                  # Reverse proxy (/api -> backend:8000) & SPA fallback
     ├── package.json                # React 19, Vite 6, Tailwind v4, idb, qrcode.react
     ├── public/sw.js                # Network-first offline PWA Service Worker
     └── src/
@@ -159,7 +164,17 @@ All 6 tables use `ON DELETE CASCADE` referential integrity, B-Tree indexes on ho
 
 ## 🚀 Quick Start
 
-### 1. Configure Environment
+### Option 1: One-Command Docker Compose
+Ensure `.env` exists in the repository root (`cp .env.example .env`), then run:
+```bash
+docker compose up --build
+```
+- **Frontend (Nginx + React PWA)**: `http://localhost:5173`
+- **Backend API & Docs**: `http://localhost:8000/docs`
+
+### Option 2: Local Development
+
+#### 1. Configure Environment
 Copy `.env.example` to `.env` in the repository root and fill in your credentials:
 ```bash
 cp .env.example .env
