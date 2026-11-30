@@ -383,7 +383,22 @@ def test_upi_booking_signature_tamper_confirm_and_cancel(client: TestClient):
     )
     assert tamper.status_code == 400
 
-    # 2. Valid booking initiation + signature verification
+    # 2. Valid booking initiation (including stale passenger_id fallback) + signature verification
+    stale_init = client.post(
+        "/api/v1/bookings/initiate",
+        headers=headers,
+        json={
+            "train_number": "12014",
+            "origin_code": "PGW",
+            "destination_code": "NDLS",
+            "travel_date": tomorrow,
+            "coach_class": "CC",
+            "passenger_id": 999999,
+        },
+    )
+    assert stale_init.status_code == 200
+    assert stale_init.json()["passenger_name"]
+
     init_resp = client.post(
         "/api/v1/bookings/initiate",
         headers=headers,

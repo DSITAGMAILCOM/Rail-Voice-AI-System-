@@ -117,7 +117,12 @@ export default function VoiceBookingStudio({
   }, []);
 
   useEffect(() => {
-    if (!selectedPassengerId && passengers.length > 0) {
+    if (passengers.length === 0) {
+      if (selectedPassengerId !== null) setSelectedPassengerId(null);
+      return;
+    }
+    const isValid = passengers.some((p) => p.id === selectedPassengerId);
+    if (!isValid) {
       setSelectedPassengerId(passengers.find((p) => p.is_self)?.id || passengers[0].id);
     }
   }, [passengers, selectedPassengerId]);
@@ -286,23 +291,39 @@ export default function VoiceBookingStudio({
       const summary = summaryOverride || bookingSummary;
       if (!summary) return;
       setError('');
+      const resolvedPassengerId = passengers.some((p) => p.id === selectedPassengerId)
+        ? selectedPassengerId
+        : passengers.find((p) => p.is_self)?.id || passengers[0]?.id || null;
+      const basePayload = {
+        train_number: summary.train_number,
+        train_name: summary.train_name,
+        origin_code: summary.origin_code || stateData.origin_code,
+        destination_code: summary.destination_code || stateData.dest_code,
+        travel_date: summary.travel_date || stateData.travel_date,
+        coach_class: summary.coach_class || stateData.coach,
+        passenger_id: resolvedPassengerId,
+        session_id: sessionId,
+      };
       try {
-        const order = await api.initiateBooking(token, {
-          train_number: summary.train_number,
-          train_name: summary.train_name,
-          origin_code: summary.origin_code || stateData.origin_code,
-          destination_code: summary.destination_code || stateData.dest_code,
-          travel_date: summary.travel_date || stateData.travel_date,
-          coach_class: summary.coach_class || stateData.coach,
-          passenger_id: selectedPassengerId,
-          session_id: sessionId,
-        });
+        let order;
+        try {
+          order = await api.initiateBooking(token, basePayload);
+        } catch (err) {
+          if (
+            basePayload.passenger_id != null &&
+            /profile not found/i.test(err?.message || '')
+          ) {
+            order = await api.initiateBooking(token, { ...basePayload, passenger_id: null });
+          } else {
+            throw err;
+          }
+        }
         onOpenUpiModal(order);
       } catch (err) {
         setError(err.message);
       }
     },
-    [bookingSummary, onOpenUpiModal, selectedPassengerId, sessionId, stateData, token]
+    [bookingSummary, onOpenUpiModal, passengers, selectedPassengerId, sessionId, stateData, token]
   );
 
   const submitVoiceTurn = useCallback(

@@ -136,13 +136,10 @@ async def initiate_booking(
 
     passenger: Passenger | None = None
     if passenger_id:
-        passenger = db.get(Passenger, passenger_id)
-        if not passenger or passenger.user_id != user.id:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Passenger profile not found",
-            )
-    else:
+        candidate = db.get(Passenger, passenger_id)
+        if candidate and candidate.user_id == user.id:
+            passenger = candidate
+    if passenger is None:
         passenger = db.scalar(
             select(Passenger)
             .where(Passenger.user_id == user.id)
