@@ -330,7 +330,21 @@ export default function VoiceBookingStudio({
         if (!textOverride && res.transcript) {
           setMessages((prev) => [...prev, { role: 'user', text: res.transcript }]);
         }
-        setMessages((prev) => [...prev, { role: 'assistant', text: res.reply_text }]);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            text: res.reply_text,
+            trains: res.trains || [],
+            route: res.trains?.length
+              ? {
+                  from: res.state_data?.origin_code,
+                  to: res.state_data?.dest_code,
+                }
+              : null,
+            bookingSummary: res.booking_summary || null,
+          },
+        ]);
 
         setCurrentStep(res.current_step);
         setStateData(res.state_data || {});
@@ -636,22 +650,109 @@ export default function VoiceBookingStudio({
         </div>
 
         {/* Conversation Transcript Bubbles */}
-        <div className="bg-slate-950/75 border border-white/10 rounded-2xl p-4 space-y-3 max-h-64 overflow-y-auto">
-          {messages.map((m, idx) => (
-            <div
-              key={idx}
-              className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
+        <div className="bg-slate-950/75 border border-white/10 rounded-2xl p-4 space-y-3 max-h-[26rem] overflow-y-auto">
+          {messages.map((m, idx) => {
+            const hasTrains = Array.isArray(m.trains) && m.trains.length > 0;
+            return (
               <div
-                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm ${m.role === 'user'
-                  ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 font-bold'
-                  : 'bg-slate-900/90 border border-white/10 text-slate-100'
-                  }`}
+                key={idx}
+                className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <p>{m.text}</p>
+                <div
+                  className={`${
+                    hasTrains ? 'w-full sm:max-w-[96%]' : 'max-w-[85%]'
+                  } rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
+                    m.role === 'user'
+                      ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 font-bold'
+                      : 'bg-slate-900/90 border border-white/10 text-slate-100'
+                  }`}
+                >
+                  <p>{m.text}</p>
+
+                  {hasTrains && (
+                    <div className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-slate-950/85">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-white/10 text-slate-400 uppercase tracking-wider text-[10px]">
+                            <th className="py-2 px-2.5">#</th>
+                            <th className="py-2 px-2.5">Train No.</th>
+                            <th className="py-2 px-2.5">Train Name</th>
+                            <th className="py-2 px-2.5">Dep → Arr</th>
+                            <th className="py-2 px-2.5">Duration</th>
+                            <th className="py-2 px-2.5">Classes &amp; Fare</th>
+                            <th className="py-2 px-2.5 text-right">Select</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {m.trains.map((t, tIdx) => {
+                            const isSelected = stateData.train_no === t.train_number;
+                            return (
+                              <tr
+                                key={t.train_number || tIdx}
+                                onClick={() => submitVoiceTurn({ textOverride: t.train_number })}
+                                className={`cursor-pointer transition-colors ${
+                                  isSelected ? 'bg-amber-400/15' : 'hover:bg-white/[0.04]'
+                                }`}
+                              >
+                                <td className="py-2 px-2.5 font-mono text-slate-400">{tIdx + 1}</td>
+                                <td className="py-2 px-2.5 font-mono font-bold text-amber-300 whitespace-nowrap">
+                                  #{t.train_number}
+                                </td>
+                                <td className="py-2 px-2.5 font-semibold text-white">
+                                  <div>{t.train_name}</div>
+                                  <div className="text-[10px] font-mono text-slate-400">
+                                    {t.origin_code || m.route?.from || 'ORG'} → {t.destination_code || m.route?.to || 'DST'}
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2.5 font-mono text-slate-200 whitespace-nowrap">
+                                  {t.departure_time} → {t.arrival_time}
+                                </td>
+                                <td className="py-2 px-2.5 text-slate-300 whitespace-nowrap">
+                                  {t.duration || '—'}
+                                </td>
+                                <td className="py-2 px-2.5">
+                                  <div className="flex flex-wrap gap-1">
+                                    {(t.classes || []).map((c) => {
+                                      const fare = t.fares?.[c];
+                                      return (
+                                        <span
+                                          key={c}
+                                          className="text-[10px] font-mono bg-white/5 border border-white/10 rounded px-1.5 py-0.5 text-slate-200"
+                                        >
+                                          {c}
+                                          {fare ? ` ₹${fare}` : ''}
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2.5 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      submitVoiceTurn({ textOverride: t.train_number });
+                                    }}
+                                    className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
+                                      isSelected
+                                        ? 'bg-amber-400 text-slate-950'
+                                        : 'bg-white/10 hover:bg-amber-400/20 text-amber-200 border border-amber-400/30'
+                                    }`}
+                                  >
+                                    {isSelected ? 'Selected' : 'Choose'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           <div ref={messagesEndRef} />
         </div>
 
