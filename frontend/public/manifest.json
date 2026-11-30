@@ -1,0 +1,16 @@
+{
+  "name": "RailVoice AI — Regional Voice Train Booking",
+  "short_name": "RailVoice AI",
+  "description": "Hands-free regional-language Indian Railways ticket booking with offline e-ticket wallet",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
