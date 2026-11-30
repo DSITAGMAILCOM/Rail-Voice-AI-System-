@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Phone, Lock, User, Globe, TrainFront, Sparkles, ArrowRight, Mic } from 'lucide-react';
+import { Phone, Lock, User, Globe, TrainFront, ArrowRight, Mic } from 'lucide-react';
 import { api } from '../lib/api';
 import { LANGUAGES } from '../lib/i18n';
 import { prewarmMicStream } from '../lib/audioRecorder';
@@ -38,17 +38,6 @@ export default function AuthScreen({ onAuthenticated }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillDemo = () => {
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    setMode('signup');
-    setName('Aditya Goyat');
-    setPhone(`98765${rand}0`);
-    setPassword('railvoice2026');
-    setPreferredLanguage('hi');
-    setAge('24');
-    setGender('MALE');
   };
 
   return (
@@ -237,15 +226,6 @@ export default function AuthScreen({ onAuthenticated }) {
               <ArrowRight className="w-5 h-5" />
             </button>
           </form>
-
-          <button
-            type="button"
-            onClick={fillDemo}
-            className="w-full py-2.5 rounded-xl border border-white/10 bg-slate-950/50 hover:bg-slate-800/70 text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            Quick-Fill Demo Passenger Profile
-          </button>
         </div>
       </div>
     </div>
