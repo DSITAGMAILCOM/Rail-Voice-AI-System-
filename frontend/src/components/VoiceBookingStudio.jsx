@@ -776,37 +776,92 @@ export default function VoiceBookingStudio({
         </div>
       )}
 
-      {candidateTrains.length > 0 && currentStep === 'TRAIN' && (
-        <div className="bg-slate-900/75 backdrop-blur-xl border border-white/10 rounded-3xl p-5 space-y-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-            <TrainFront className="w-4 h-4" />
-            Top {candidateTrains.length} Matching Trains
-          </p>
-          <div className="space-y-2.5">
-            {candidateTrains.map((t, idx) => (
-              <button
-                key={t.train_number}
-                type="button"
-                onClick={() => submitVoiceTurn({ textOverride: t.train_number })}
-                className="w-full p-4 rounded-2xl bg-slate-950/70 hover:bg-slate-800 border border-white/10 hover:border-amber-400 flex flex-wrap items-center justify-between gap-3 text-left transition cursor-pointer"
-              >
-                <div>
-                  <span className="text-xs font-black text-amber-400">
-                    #{idx + 1} · {t.train_number}
-                  </span>
-                  <p className="font-extrabold text-white text-base">{t.train_name}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Classes: {(t.classes || []).join(' · ')}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-lg font-black text-white">
-                    {t.departure_time} → {t.arrival_time}
-                  </p>
-                  <p className="text-xs text-emerald-300 font-semibold">{t.duration}</p>
-                </div>
-              </button>
-            ))}
+      {candidateTrains.length > 0 && ['TRAIN', 'COACH', 'PAYMENT'].includes(currentStep) && (
+        <div className="bg-slate-900/75 backdrop-blur-xl border border-white/10 rounded-3xl p-5 space-y-3 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <TrainFront className="w-4 h-4" />
+              Available Trains ({candidateTrains.length}) — {stateData.origin_code || ''} → {stateData.dest_code || ''}
+            </p>
+            <span className="text-[11px] text-slate-400">
+              Speak train number/name or click a row to select
+            </span>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/70">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-white/10 bg-slate-900/90 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="py-3 px-3">#</th>
+                  <th className="py-3 px-3">Train No.</th>
+                  <th className="py-3 px-3">Train Name</th>
+                  <th className="py-3 px-3">Dep → Arr</th>
+                  <th className="py-3 px-3">Duration</th>
+                  <th className="py-3 px-3">Classes &amp; Starting Fare</th>
+                  <th className="py-3 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {candidateTrains.map((t, idx) => {
+                  const isSelected = stateData.train_no === t.train_number;
+                  const fareEntries = Object.entries(t.fares || {});
+                  const minFare =
+                    fareEntries.length > 0
+                      ? Math.min(...fareEntries.map(([, v]) => Number(v)))
+                      : null;
+                  return (
+                    <tr
+                      key={t.train_number}
+                      onClick={() => submitVoiceTurn({ textOverride: t.train_number })}
+                      className={`cursor-pointer transition ${
+                        isSelected
+                          ? 'bg-emerald-500/15 text-white'
+                          : 'hover:bg-slate-800/70 text-slate-200'
+                      }`}
+                    >
+                      <td className="py-3.5 px-3 font-black text-amber-400">{idx + 1}</td>
+                      <td className="py-3.5 px-3 font-mono font-extrabold text-amber-300">
+                        {t.train_number}
+                      </td>
+                      <td className="py-3.5 px-3 font-bold text-white">{t.train_name}</td>
+                      <td className="py-3.5 px-3 font-semibold whitespace-nowrap">
+                        {t.departure_time} → {t.arrival_time}
+                      </td>
+                      <td className="py-3.5 px-3 text-emerald-300 font-semibold whitespace-nowrap">
+                        {t.duration}
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <div className="flex flex-wrap items-center gap-1">
+                          {(t.classes || []).map((cls) => (
+                            <span
+                              key={cls}
+                              className="px-2 py-0.5 rounded-md bg-slate-900 border border-white/10 text-[11px] font-bold text-slate-200"
+                            >
+                              {cls}
+                              {t.fares?.[cls] ? ` ₹${t.fares[cls]}` : ''}
+                            </span>
+                          ))}
+                          {!t.classes?.length && minFare && (
+                            <span className="text-xs text-slate-300">From ₹{minFare}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-3 text-right">
+                        <span
+                          className={`inline-block px-3 py-1 rounded-xl text-xs font-extrabold ${
+                            isSelected
+                              ? 'bg-emerald-400 text-slate-950'
+                              : 'bg-amber-400/20 border border-amber-400/40 text-amber-300'
+                          }`}
+                        >
+                          {isSelected ? 'Selected' : 'Select'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

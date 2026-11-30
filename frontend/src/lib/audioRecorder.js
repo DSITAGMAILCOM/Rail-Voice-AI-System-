@@ -221,7 +221,7 @@ export class VoiceActivityRecorder {
         this.onLevel?.(Math.min(1, rms * 6.5));
 
         const now = performance.now();
-        if (rms > 0.025) {
+        if (rms > 0.020) {
           if (!this.heardSpeech) {
             this.heardSpeech = true;
             this.onSpeechStart?.();
@@ -229,7 +229,7 @@ export class VoiceActivityRecorder {
           silenceStartedAt = null;
         } else if (this.heardSpeech) {
           if (!silenceStartedAt) silenceStartedAt = now;
-          if (now - silenceStartedAt > 1250) {
+          if (now - silenceStartedAt > 1450) {
             this.stop().then((blob) => this.onAutoStop?.(blob));
             return;
           }

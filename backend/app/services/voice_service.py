@@ -288,24 +288,27 @@ async def transcribe_audio(
 
     if settings.GROQ_API_KEY:
         client = AsyncGroq(api_key=settings.GROQ_API_KEY)
-        whisper_lang = language if language in {"hi", "mr", "ta", "bn", "en"} else None
         for w_model in ["whisper-large-v3", "whisper-large-v3-turbo"]:
             try:
                 file_tuple = (filename or "voice.webm", audio_bytes, "audio/webm")
-                kwargs: dict[str, Any] = {
-                    "file": file_tuple,
-                    "model": w_model,
-                    "temperature": 0.0,
-                    "prompt": (
-                        "Natural Indian railway & conversational speech: book ticket, view ticket, "
-                        "Phagwara, New Delhi, Dilli, Banaras, Varanasi, Bombay, Mumbai, Amritsar, Ludhiana, "
-                        "subah, dopahar, shaam, raat, early morning, morning, afternoon, evening, night, "
-                        "sleeper, third AC, 3A, 2A, 1A, chair car, first train, second train, yes, haan, confirm."
+                transcription = await client.audio.transcriptions.create(
+                    file=file_tuple,
+                    model=w_model,
+                    temperature=0.0,
+                    response_format="verbose_json",
+                    prompt=(
+                        "Indian Railways ticket booking in English, Hindi, Punjabi, Marathi, Tamil, Bengali, or Hinglish. "
+                        "Stations: Phagwara, New Delhi, Dilli, Banaras, Varanasi, Mumbai, Bombay, Amritsar, Ludhiana, Chennai, Kolkata. "
+                        "Trains: Shatabdi, Rajdhani, Vande Bharat, Express. Classes: Sleeper, 3E, 3A, 2A, 1A, Chair Car."
                     ),
-                }
-                if whisper_lang:
-                    kwargs["language"] = whisper_lang
-                transcription = await client.audio.transcriptions.create(**kwargs)
+                )
+                segments = getattr(transcription, "segments", None) or []
+                if segments and all(
+                    (seg.get("no_speech_prob", 0.0) if isinstance(seg, dict) else getattr(seg, "no_speech_prob", 0.0)) > 0.85
+                    for seg in segments
+                ):
+                    transcript = ""
+                    break
                 transcript = (getattr(transcription, "text", "") or "").strip()
                 if transcript:
                     break
@@ -694,7 +697,7 @@ async def process_voice_turn(
             "audio_mime": "audio/mpeg",
             "current_step": step,
             "state_data": state,
-            "trains": candidate_trains[:3],
+            "trains": candidate_trains[:5],
             "availability": None,
             "booking_summary": None,
             "action_required": None,
@@ -712,7 +715,7 @@ async def process_voice_turn(
             "audio_mime": "audio/mpeg",
             "current_step": step,
             "state_data": state,
-            "trains": candidate_trains[:3],
+            "trains": candidate_trains[:5],
             "availability": None,
             "booking_summary": None,
             "action_required": "GENERAL_TICKET_UNSUPPORTED",
@@ -786,7 +789,7 @@ async def process_voice_turn(
             "audio_mime": "audio/mpeg",
             "current_step": session.current_step,
             "state_data": state,
-            "trains": candidate_trains[:3],
+            "trains": candidate_trains[:5],
             "availability": None,
             "booking_summary": None,
             "action_required": None,
@@ -813,7 +816,7 @@ async def process_voice_turn(
             travel_date=travel_date,
             time_slot=state["time_slot"],
         )
-        top_trains = trains[:3]
+        top_trains = trains[:5]
         state["candidate_trains"] = top_trains
         candidate_trains = top_trains
         if not top_trains:
@@ -823,7 +826,7 @@ async def process_voice_turn(
             )
         else:
             session.current_step = "TRAIN"
-            trains_spoken = _format_trains_spoken(top_trains, lang)
+            trains_spoken = _format_trains_spoken(top_trains[:3], lang)
             reply_text = templates["list_trains"].format(
                 dest_name=state["dest_name"], trains_spoken=trains_spoken
             )
@@ -907,7 +910,7 @@ async def process_voice_turn(
         "audio_mime": "audio/mpeg",
         "current_step": session.current_step,
         "state_data": state,
-        "trains": candidate_trains[:3],
+        "trains": candidate_trains[:5],
         "availability": availability_payload,
         "booking_summary": booking_summary,
         "action_required": action_required,
